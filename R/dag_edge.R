@@ -43,13 +43,6 @@ dag_edge <- function(graph,
     stop(errorMessage)
   }
 
-  ## Check that we maintain a DAG
-  ## That that the edge being created is not to the same node.
-  if(anyDuplicated(c(from,to))){
-    errorMessage <- paste("You have attempted to connect", c(from,to)[anyDuplicated(c(from,to))],"to itself, but this would create a cycle and is not a Directed Acyclic Graph. You cannot connect a node to itself in a DAG.")
-    stop(errorMessage)
-  }
-
   ## extract nodeIDs
   ## checking that the 'from' and 'to' nodes exist in the graph.
   fromIDs = findNodeID(graph,from)
@@ -78,6 +71,18 @@ dag_edge <- function(graph,
     type = type,
     stringsAsFactors = FALSE
   )
+
+  ## Check that we maintain a DAG: no edge connects a node to itself.
+  selfLoopIdx = which(edf$from == edf$to)
+  if (length(selfLoopIdx) > 0) {
+    selfNodeID = edf$from[selfLoopIdx[1]]
+    selfNodeLabel = graph$nodes_df$auto_label[graph$nodes_df$id == selfNodeID][1]
+    if (is.na(selfNodeLabel)) {
+      selfNodeLabel = as.character(selfNodeID)
+    }
+    errorMessage <- paste("You have attempted to connect", selfNodeLabel, "to itself, but this would create a cycle and is not a Directed Acyclic Graph. You cannot connect a node to itself in a DAG.")
+    stop(errorMessage)
+  }
 
   graph$edges_df = dplyr::bind_rows(graph$edges_df,edf)
 
