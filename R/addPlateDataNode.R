@@ -21,7 +21,8 @@ addPlateDataNode = function(graph,plateIndex,rhs = NA) {
   ## replace data node for newly created node with value of dataString
   ## I could not figure oute how to pass data as an argument in dag_node
   ## so this is a workaround
-  newNodeIndex = which(graph$nodes_df$label == label)
+  newNodeIndex = utils::tail(which(graph$nodes_df$label == label), 1)
+  newNodeID = graph$nodes_df$id[newNodeIndex]
   graph$nodes_df$data[newNodeIndex] = dataString
   graph$nodes_df$obs[newNodeIndex] = TRUE
 
@@ -41,7 +42,7 @@ addPlateDataNode = function(graph,plateIndex,rhs = NA) {
   ### make edges from new node to existing children
   childrenNewEdgeDF = childrenDF %>%
     dplyr::select(childID = to) %>%
-    dplyr::mutate(parentNodeID = newNodeIndex) %>%
+    dplyr::mutate(parentNodeID = newNodeID) %>%
     dplyr::distinct()
 
   ### add new data node to plate of its children (if on plate)
@@ -49,6 +50,7 @@ addPlateDataNode = function(graph,plateIndex,rhs = NA) {
     dplyr::filter(!(childID %in% nodesOnThisPlate)) %>% # get rid of same plate children
     dplyr::left_join(graph$plate_node_df, by = c("childID" = "nodeID")) %>%
     dplyr::filter(!is.na(indexID))
+  childPlatesDF = childPlatesDF[!duplicated(childPlatesDF[c("indexID", "parentNodeID")]), , drop = FALSE]
 
   ## update plate node df with parent Node ID
   if(NROW(childPlatesDF) >0) {
